@@ -134,7 +134,10 @@ async function detectarRosto() {
 
     const deteccoes = await faceapi.detectAllFaces(
       video,
-      new faceapi.TinyFaceDetectorOptions()
+      new faceapi.TinyFaceDetectorOptions({
+        inputSize: 416,
+        scoreThreshold: 0.3
+      })
     );
 
     if (deteccoes.length === 0) {
