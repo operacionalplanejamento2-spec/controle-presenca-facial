@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
+
+  <title>Controle de Presença</title>
+
+  <link rel="stylesheet" href="style.css">
+
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js">
+  </script>
+
+  <script defer src="script.js"></script>
+</head>
+
+<body>
+
+  <header>
+    <h1>Controle de Presença</h1>
+    <div id="relogio"></div>
+  </header>
+
+  <main>
+    <section>
+
+      <h2>Reconhecimento Facial</h2>
+
+      <p>Posicione seu rosto diante da câmera.</p>
+
+      <div class="camera-container">
+        <video
+          id="video"
+          autoplay
+          muted
+          playsinline>
+        </video>
+      </div>
+
+      <div id="status" role="status">
+        Aguardando inicialização...
+      </div>
+
+      <div class="botoes">
+        <button id="btnIniciar">
+          Iniciar câmera
+        </button>
+
+        <button id="btnDetectar" disabled>
+          Detectar rosto
+        </button>
+
+        <button id="btnParar" disabled>
+          Parar câmera
+        </button>
+      </div>
+
+    </section>
+  </main>
+
+</body>
+</html>
