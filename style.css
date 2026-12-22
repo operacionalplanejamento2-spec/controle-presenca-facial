@@ -1,0 +1,93 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+header {
+  background: #0f172a;
+  color: white;
+  padding: 25px;
+  text-align: center;
+}
+
+header h1 {
+  margin: 0 0 12px;
+}
+
+#relogio {
+  font-size: 22px;
+  font-weight: bold;
+}
+
+main {
+  max-width: 900px;
+  margin: 35px auto;
+  padding: 15px;
+}
+
+section {
+  background: white;
+  padding: 30px;
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,.08);
+}
+
+.camera-container {
+  max-width: 600px;
+  margin: 25px auto;
+  border: 4px solid #2563eb;
+  border-radius: 15px;
+  overflow: hidden;
+  background: #000;
+}
+
+video {
+  display: block;
+  width: 100%;
+  min-height: 280px;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+#status {
+  background: #e2e8f0;
+  padding: 18px;
+  border-radius: 10px;
+  margin: 20px 0;
+  font-weight: bold;
+}
+
+.botoes {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 14px 22px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+@media(max-width:600px) {
+  section {
+    padding: 15px;
+  }
+}
