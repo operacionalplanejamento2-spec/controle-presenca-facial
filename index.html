@@ -30,8 +30,9 @@
   </header>
 
   <main>
-<section id="loginArea"><h2>Entrar com Google</h2><div id="googleLogin"></div><p id="loginStatus" role="status">Entre para continuar.</p><button id="btnSair" type="button" hidden>Sair</button></section>
+<section id="loginArea"><h2>Entrar com Google</h2><div id="googleLogin"></div><p id="loginStatus" role="status">Entre para continuar.</p></section>
 <div id="appArea" hidden>
+<div class="barra-sessao"><button id="btnSair" type="button" hidden>Sair da conta</button></div>
   <section id="telaInicial" class="tela-inicial">
     <p class="etiqueta">PAINEL OPERACIONAL</p>
     <h2>O que deseja fazer?</h2>
@@ -99,11 +100,12 @@
   <form
       id="formEnvio"
       method="POST"
-      target="resultadoCadastro"
+      target="frameResultado"
       style="display:none"
   >
       <input type="hidden" id="envioAcao" name="acao" value="cadastrar">
       <input type="hidden" id="envioToken" name="idToken">
+      <input type="hidden" id="envioReq" name="reqId">
       <input
           type="hidden"
           name="nome"
@@ -116,5 +118,7 @@
           id="envioFoto"
       >
   </form>
+  <iframe id="frameResultado" name="frameResultado" title="Resposta do servidor" hidden></iframe>
+  <div id="notificacao" class="notificacao" role="status" aria-live="polite" hidden></div>
 </body>
 </html>
