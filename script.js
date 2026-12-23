@@ -1,5 +1,5 @@
 // Substitua pelo link /exec da sua implantacao do Apps Script.
-const API_URL = 'COLE_AQUI_URL_EXEC';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxkB2AWltxIzmnplzk5szbPvCutKFTS39CTCyxreI3PWrGdJ-T5i0u2Ho0dXZJTRVTe/exec';
 const nomeInput = document.getElementById('nome');
 const formEnvio = document.getElementById('formEnvio');
 const envioNome = document.getElementById('envioNome');
