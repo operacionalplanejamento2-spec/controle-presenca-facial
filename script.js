@@ -1,16 +1,28 @@
+// ========================================
+// CONFIGURAÇÕES
+// ========================================
+
 const MODEL_URL =
   'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
 
+const LIMITE_DISTANCIA = 0.45;
+
 const video = document.getElementById('video');
+
 const statusElemento = document.getElementById('status');
 
 const btnIniciar = document.getElementById('btnIniciar');
-const btnDetectar = document.getElementById('btnDetectar');
+const btnCadastrar = document.getElementById('btnCadastrar');
+const btnReconhecer = document.getElementById('btnReconhecer');
+const btnLimpar = document.getElementById('btnLimpar');
 const btnParar = document.getElementById('btnParar');
 
 let streamAtual = null;
-let modeloCarregado = false;
+let modelosCarregados = false;
 let ocupado = false;
+
+// Referência temporária, somente na memória.
+let referenciaFacial = null;
 
 
 // ========================================
@@ -41,15 +53,35 @@ function atualizarStatus(mensagem) {
 
 
 // ========================================
+// CONTROLES
+// ========================================
+
+function atualizarBotoes() {
+
+  btnIniciar.disabled = ocupado || !!streamAtual;
+
+  btnCadastrar.disabled = ocupado || !streamAtual;
+
+  btnReconhecer.disabled =
+    ocupado || !streamAtual || !referenciaFacial;
+
+  btnLimpar.disabled = ocupado || !referenciaFacial;
+
+  btnParar.disabled = ocupado || !streamAtual;
+
+}
+
+
+// ========================================
 // INICIAR CÂMERA
 // ========================================
 
 async function iniciarCamera() {
 
-  if (ocupado) return;
+  if (ocupado || streamAtual) return;
 
   ocupado = true;
-  btnIniciar.disabled = true;
+  atualizarBotoes();
 
   try {
 
@@ -59,7 +91,7 @@ async function iniciarCamera() {
       throw new Error('Câmera indisponível neste navegador.');
     }
 
-    streamAtual = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: 'user',
         width: { ideal: 640 },
@@ -68,14 +100,13 @@ async function iniciarCamera() {
       audio: false
     });
 
-    video.srcObject = streamAtual;
+    streamAtual = stream;
+
+    video.srcObject = stream;
 
     await video.play();
 
-    atualizarStatus('Câmera funcionando!');
-
-    btnDetectar.disabled = false;
-    btnParar.disabled = false;
+    atualizarStatus('Câmera pronta para reconhecimento.');
 
   } catch (erro) {
 
@@ -88,84 +119,7 @@ async function iniciarCamera() {
   } finally {
 
     ocupado = false;
-
-  }
-
-}
-
-
-// ========================================
-// CARREGAR MODELO
-// ========================================
-
-async function carregarModelo() {
-
-  if (modeloCarregado) return;
-
-  if (typeof faceapi === 'undefined') {
-    throw new Error('Biblioteca face-api.js não carregada.');
-  }
-
-  atualizarStatus('Carregando modelo facial...');
-
-  await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
-
-  modeloCarregado = true;
-
-}
-
-
-// ========================================
-// DETECTAR ROSTO
-// ========================================
-
-async function detectarRosto() {
-
-  if (ocupado || !streamAtual) return;
-
-  ocupado = true;
-  btnDetectar.disabled = true;
-
-  try {
-
-    await carregarModelo();
-
-    atualizarStatus('Procurando rosto...');
-
-    const deteccoes = await faceapi.detectAllFaces(
-      video,
-      new faceapi.TinyFaceDetectorOptions({
-        inputSize: 416,
-        scoreThreshold: 0.3
-      })
-    );
-
-    if (deteccoes.length === 0) {
-
-      atualizarStatus('Nenhum rosto detectado.');
-
-    } else if (deteccoes.length === 1) {
-
-      atualizarStatus('Rosto detectado com sucesso!');
-
-    } else {
-
-      atualizarStatus(
-        deteccoes.length + ' rostos detectados.'
-      );
-
-    }
-
-  } catch (erro) {
-
-    atualizarStatus('Erro: ' + erro.message);
-
-    console.error(erro);
-
-  } finally {
-
-    ocupado = false;
-    btnDetectar.disabled = !streamAtual;
+    atualizarBotoes();
 
   }
 
@@ -188,9 +142,227 @@ function pararCamera() {
 
   video.srcObject = null;
 
-  btnIniciar.disabled = false;
-  btnDetectar.disabled = true;
-  btnParar.disabled = true;
+  atualizarBotoes();
+
+}
+
+
+// ========================================
+// CARREGAR MODELOS FACIAIS
+// ========================================
+
+async function carregarModelos() {
+
+  if (modelosCarregados) return;
+
+  if (typeof faceapi === 'undefined') {
+    throw new Error('Biblioteca face-api.js não carregada.');
+  }
+
+  atualizarStatus('Carregando modelos faciais...');
+
+  await Promise.all([
+
+    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+
+    faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+
+    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+
+  ]);
+
+  modelosCarregados = true;
+
+}
+
+
+// ========================================
+// CAPTURAR REFERÊNCIA FACIAL
+// ========================================
+
+async function capturarDescriptor() {
+
+  if (
+    !streamAtual ||
+    video.readyState < 2 ||
+    video.videoWidth === 0
+  ) {
+    throw new Error('A câmera ainda não está pronta.');
+  }
+
+  await carregarModelos();
+
+  const deteccoes = await faceapi
+    .detectAllFaces(
+      video,
+      new faceapi.TinyFaceDetectorOptions({
+        inputSize: 416,
+        scoreThreshold: 0.3
+      })
+    )
+    .withFaceLandmarks()
+    .withFaceDescriptors();
+
+  if (deteccoes.length === 0) {
+    throw new Error('Nenhum rosto detectado.');
+  }
+
+  if (deteccoes.length > 1) {
+    throw new Error('Mantenha apenas um rosto na câmera.');
+  }
+
+  const descriptor = Array.from(
+    deteccoes[0].descriptor
+  );
+
+  if (
+    descriptor.length !== 128 ||
+    descriptor.some(valor => !Number.isFinite(valor))
+  ) {
+    throw new Error('Referência facial inválida.');
+  }
+
+  return descriptor;
+
+}
+
+
+// ========================================
+// CADASTRAR ROSTO
+// ========================================
+
+async function cadastrarRosto() {
+
+  if (ocupado || !streamAtual) return;
+
+  ocupado = true;
+  atualizarBotoes();
+
+  try {
+
+    atualizarStatus('Capturando referência facial...');
+
+    const descriptor = await capturarDescriptor();
+
+    referenciaFacial = descriptor;
+
+    atualizarStatus(
+      'Referência facial cadastrada temporariamente!'
+    );
+
+  } catch (erro) {
+
+    atualizarStatus('Erro no cadastro: ' + erro.message);
+
+    console.error(erro);
+
+  } finally {
+
+    ocupado = false;
+    atualizarBotoes();
+
+  }
+
+}
+
+
+// ========================================
+// CALCULAR DISTÂNCIA FACIAL
+// ========================================
+
+function calcularDistancia(a, b) {
+
+  if (
+    !Array.isArray(a) ||
+    !Array.isArray(b) ||
+    a.length !== 128 ||
+    b.length !== 128
+  ) {
+    throw new Error('Vetores faciais incompatíveis.');
+  }
+
+  let soma = 0;
+
+  for (let i = 0; i < a.length; i++) {
+
+    soma += Math.pow(a[i] - b[i], 2);
+
+  }
+
+  return Math.sqrt(soma);
+
+}
+
+
+// ========================================
+// RECONHECER ROSTO
+// ========================================
+
+async function reconhecerRosto() {
+
+  if (ocupado || !streamAtual || !referenciaFacial) return;
+
+  ocupado = true;
+  atualizarBotoes();
+
+  try {
+
+    atualizarStatus('Comparando referência facial...');
+
+    const descriptorAtual = await capturarDescriptor();
+
+    const distancia = calcularDistancia(
+      referenciaFacial,
+      descriptorAtual
+    );
+
+    console.log('Distância facial:', distancia);
+
+    if (distancia <= LIMITE_DISTANCIA) {
+
+      atualizarStatus(
+        'Correspondência facial encontrada! ' +
+        'Distância: ' + distancia.toFixed(4)
+      );
+
+    } else {
+
+      atualizarStatus(
+        'Referência facial não correspondente. ' +
+        'Distância: ' + distancia.toFixed(4)
+      );
+
+    }
+
+  } catch (erro) {
+
+    atualizarStatus('Erro no reconhecimento: ' + erro.message);
+
+    console.error(erro);
+
+  } finally {
+
+    ocupado = false;
+    atualizarBotoes();
+
+  }
+
+}
+
+
+// ========================================
+// LIMPAR REFERÊNCIA
+// ========================================
+
+function limparCadastro() {
+
+  if (ocupado) return;
+
+  referenciaFacial = null;
+
+  atualizarStatus('Referência facial removida da memória.');
+
+  atualizarBotoes();
 
 }
 
@@ -201,7 +373,11 @@ function pararCamera() {
 
 btnIniciar.addEventListener('click', iniciarCamera);
 
-btnDetectar.addEventListener('click', detectarRosto);
+btnCadastrar.addEventListener('click', cadastrarRosto);
+
+btnReconhecer.addEventListener('click', reconhecerRosto);
+
+btnLimpar.addEventListener('click', limparCadastro);
 
 btnParar.addEventListener('click', () => {
 
@@ -210,3 +386,7 @@ btnParar.addEventListener('click', () => {
   atualizarStatus('Câmera desligada.');
 
 });
+
+window.addEventListener('pagehide', pararCamera);
+
+atualizarBotoes();
