@@ -91,7 +91,4 @@ button:disabled {
     padding: 15px;
   }
 }
-.cadastro-campos { max-width:600px; margin:20px auto; text-align:left; }
-.cadastro-campos label { display:block; margin-bottom:8px; font-weight:bold; }
-.cadastro-campos input { width:100%; padding:12px; border:1px solid #94a3b8; border-radius:8px; font-size:16px; }
-.cadastro-campos input:focus { outline:2px solid #2563eb; }
+.cadastro-campos{max-width:600px;margin:20px auto;text-align:left}.cadastro-campos label{display:block;margin-bottom:8px;font-weight:bold}.cadastro-campos input{width:100%;padding:12px;border:1px solid #94a3b8;border-radius:8px;font-size:16px}[hidden]{display:none!important}#loginArea{margin-bottom:18px}#googleLogin{display:flex;justify-content:center;margin:16px auto}
