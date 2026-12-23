@@ -1,3 +1,10 @@
+// Substitua pelo link /exec da sua implantacao do Apps Script.
+const API_URL = 'COLE_AQUI_URL_EXEC';
+const nomeInput = document.getElementById('nome');
+const formEnvio = document.getElementById('formEnvio');
+const envioNome = document.getElementById('envioNome');
+const envioFoto = document.getElementById('envioFoto');
+
 // ========================================
 // CONFIGURAÇÕES
 // ========================================
@@ -246,39 +253,38 @@ async function capturarDescriptor() {
 // ========================================
 
 async function cadastrarRosto() {
-
   if (ocupado || !streamAtual) return;
-
+  const nome = nomeInput.value.trim();
+  if (!nome) { atualizarStatus('Informe o nome do colaborador.'); nomeInput.focus(); return; }
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(API_URL)) {
+    atualizarStatus('Configure API_URL com o endereco /exec do Apps Script.'); return;
+  }
+  // Abrir aba na acao do clique evita bloqueadores de pop-up.
+  const resultado = window.open('', 'resultadoCadastro');
+  if (!resultado) { atualizarStatus('Permita pop-ups para visualizar o resultado do cadastro.'); return; }
+  resultado.document.write('<p>Preparando envio do cadastro...</p>');
   ocupado = true;
   atualizarBotoes();
-
   try {
-
-    atualizarStatus('Capturando referência facial...');
-
+    atualizarStatus('Validando rosto e gerando vetor facial...');
     const descriptor = await capturarDescriptor();
-
+    // A coluna foto guarda o vetor facial, nao uma imagem.
+    const foto = JSON.stringify(descriptor);
+    envioNome.value = nome;
+    envioFoto.value = foto;
+    formEnvio.action = API_URL;
+    formEnvio.submit();
     referenciaFacial = descriptor;
-
-    atualizarStatus(
-      'Referência facial cadastrada temporariamente!'
-    );
-
+    atualizarStatus('Cadastro enviado. Confira a confirmacao na nova aba antes de considerar salvo.');
   } catch (erro) {
-
+    resultado.close();
     atualizarStatus('Erro no cadastro: ' + erro.message);
-
     console.error(erro);
-
   } finally {
-
     ocupado = false;
     atualizarBotoes();
-
   }
-
 }
-
 
 // ========================================
 // CALCULAR DISTÂNCIA FACIAL
