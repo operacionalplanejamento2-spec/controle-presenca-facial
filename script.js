@@ -1,5 +1,6 @@
 // Substitua pelo link /exec da sua implantacao do Apps Script.
 const API_URL = 'https://script.google.com/macros/s/AKfycbxkB2AWltxIzmnplzk5szbPvCutKFTS39CTCyxreI3PWrGdJ-T5i0u2Ho0dXZJTRVTe/exec';
+const envioAcao = document.getElementById('envioAcao');
 const nomeInput = document.getElementById('nome');
 const formEnvio = document.getElementById('formEnvio');
 const envioNome = document.getElementById('envioNome');
@@ -76,7 +77,7 @@ function atualizarBotoes() {
   btnCadastrar.disabled = ocupado || !cameraAtiva;
 
   btnReconhecer.disabled =
-    ocupado || !cameraAtiva || !referenciaFacial;
+    ocupado || !cameraAtiva;
 
   btnLimpar.disabled = ocupado || !referenciaFacial;
 
@@ -270,6 +271,7 @@ async function cadastrarRosto() {
     const descriptor = await capturarDescriptor();
     // A coluna foto guarda o vetor facial, nao uma imagem.
     const foto = JSON.stringify(descriptor);
+    envioAcao.value = 'cadastrar';
     envioNome.value = nome;
     envioFoto.value = foto;
     formEnvio.action = API_URL;
@@ -319,56 +321,33 @@ function calcularDistancia(a, b) {
 // ========================================
 
 async function reconhecerRosto() {
-
-  if (ocupado || !streamAtual || !referenciaFacial) return;
-
+  if (ocupado || !streamAtual) return;
+  const resultado = window.open('', 'resultadoCadastro');
+  if (!resultado) {
+    atualizarStatus('Permita pop-ups para visualizar o reconhecimento.');
+    return;
+  }
+  resultado.document.write('<p>Preparando reconhecimento...</p>');
   ocupado = true;
   atualizarBotoes();
-
   try {
-
-    atualizarStatus('Comparando referência facial...');
-
-    const descriptorAtual = await capturarDescriptor();
-
-    const distancia = calcularDistancia(
-      referenciaFacial,
-      descriptorAtual
-    );
-
-    console.log('Distância facial:', distancia);
-
-    if (distancia <= LIMITE_DISTANCIA) {
-
-      atualizarStatus(
-        'Correspondência facial encontrada! ' +
-        'Distância: ' + distancia.toFixed(4)
-      );
-
-    } else {
-
-      atualizarStatus(
-        'Referência facial não correspondente. ' +
-        'Distância: ' + distancia.toFixed(4)
-      );
-
-    }
-
+    atualizarStatus('Capturando rosto e consultando cadastros...');
+    const descriptor = await capturarDescriptor();
+    envioAcao.value = 'reconhecer';
+    envioNome.value = '';
+    envioFoto.value = JSON.stringify(descriptor);
+    formEnvio.action = API_URL;
+    formEnvio.submit();
+    atualizarStatus('Consulta enviada. Veja o resultado na nova aba.');
   } catch (erro) {
-
+    resultado.close();
     atualizarStatus('Erro no reconhecimento: ' + erro.message);
-
     console.error(erro);
-
   } finally {
-
     ocupado = false;
     atualizarBotoes();
-
   }
-
 }
-
 
 // ========================================
 // LIMPAR REFERÊNCIA
