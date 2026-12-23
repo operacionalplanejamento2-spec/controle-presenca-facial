@@ -372,6 +372,7 @@ function sair() {
   idToken = null; tokenExp = 0; envioToken.value = '';
   referenciaFacial = null; pararCamera();
   appArea.hidden = true; btnSair.hidden = true;
+  mostrarTela("telaInicial");
   loginStatus.textContent = 'Entre para continuar.';
   if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
   atualizarBotoes();
@@ -386,6 +387,7 @@ function receberCredencial(resposta) {
     idToken = token; tokenExp = Number(dados.exp) * 1000;
     if (!tokenValido()) throw new Error('Token expirado.');
     appArea.hidden = false; btnSair.hidden = false;
+    mostrarTela("telaInicial");
     loginStatus.textContent = 'Conta Google: ' + (dados.email || 'conectada');
     atualizarStatus('Login recebido. Permissoes serao verificadas pelo servidor.');
     atualizarBotoes();
@@ -396,3 +398,17 @@ window.addEventListener('load', () => {
   google.accounts.id.initialize({client_id: GOOGLE_CLIENT_ID, callback: receberCredencial, auto_select:false});
   google.accounts.id.renderButton(document.getElementById('googleLogin'), {theme:'outline', size:'large'});
 });
+
+// Navegacao local, sem novas chamadas HTTP.
+function mostrarTela(id) {
+  for (const tela of ['telaInicial','telaCadastro','telaTarefa']) {
+    document.getElementById(tela).hidden = tela !== id;
+  }
+  if (id !== 'telaCadastro') {
+    pararCamera();
+    atualizarStatus('Câmera desligada.');
+  }
+}
+document.getElementById('opCadastrar').addEventListener('click', () => mostrarTela('telaCadastro'));
+document.getElementById('opTarefa').addEventListener('click', () => mostrarTela('telaTarefa'));
+document.querySelectorAll('[data-voltar]').forEach(botao => botao.addEventListener('click', () => mostrarTela('telaInicial')));
