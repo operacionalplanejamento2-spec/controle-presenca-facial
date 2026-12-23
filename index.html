@@ -19,7 +19,7 @@
   </script>
 
   <script defer src="https://accounts.google.com/gsi/client"></script>
-    <script defer src="script.js?v=2"></script>
+    <script defer src="script.js"></script>
 </head>
 
 <body>
@@ -32,10 +32,19 @@
   <main>
 <section id="loginArea"><h2>Entrar com Google</h2><div id="googleLogin"></div><p id="loginStatus" role="status">Entre para continuar.</p><button id="btnSair" type="button" hidden>Sair</button></section>
 <div id="appArea" hidden>
+  <section id="telaInicial" class="tela-inicial">
+    <p class="etiqueta">PAINEL OPERACIONAL</p>
+    <h2>O que deseja fazer?</h2>
+    <p>Selecione uma opção para continuar.</p>
+    <div class="opcoes">
+      <button type="button" id="opCadastrar" class="cartao-opcao"><span class="icone-opcao" aria-hidden="true">◎</span><strong>Cadastrar foto</strong><small>Registrar referência facial de um colaborador</small><span class="acao-opcao">Acessar →</span></button>
+      <button type="button" id="opTarefa" class="cartao-opcao"><span class="icone-opcao" aria-hidden="true">▤</span><strong>Registrar tarefa</strong><small>Área de registro de atividades operacionais</small><span class="acao-opcao">Acessar →</span></button>
+    </div>
+  </section>
 
-    <section>
-
-      <h2>Reconhecimento Facial</h2>
+    <section id="telaCadastro" hidden>
+      <button type="button" class="voltar" data-voltar>← Voltar ao início</button>
+      <h2>Cadastrar foto</h2>
 
       <p>Posicione seu rosto diante da câmera.</p>
 
@@ -78,7 +87,13 @@
       </div>
 
     </section>
-
+    <section id="telaTarefa" hidden>
+      <button type="button" class="voltar" data-voltar>← Voltar ao início</button>
+      <p class="etiqueta">REGISTRO OPERACIONAL</p>
+      <h2>Registrar tarefa</h2>
+      <p>Esta área está preparada para receber o formulário e a integração com o Power Automate.</p>
+      <div class="aviso">Nenhuma tarefa será enviada nesta versão.</div>
+    </section>
   </div>
 </main>
   <form
@@ -87,33 +102,18 @@
       target="resultadoCadastro"
       style="display:none"
   >
-      <!-- Operação: cadastrar ou reconhecer -->
+      <input type="hidden" id="envioAcao" name="acao" value="cadastrar">
+      <input type="hidden" id="envioToken" name="idToken">
       <input
           type="hidden"
-          id="envioAcao"
-          name="acao"
-          value="cadastrar"
-      >
-
-      <!-- Token de autenticação Google -->
-      <input
-          type="hidden"
-          id="envioToken"
-          name="idToken"
-      >
-
-      <!-- Nome do colaborador -->
-      <input
-          type="hidden"
-          id="envioNome"
           name="nome"
+          id="envioNome"
       >
 
-      <!-- Vetor facial -->
       <input
           type="hidden"
-          id="envioFoto"
           name="foto"
+          id="envioFoto"
       >
   </form>
 </body>
