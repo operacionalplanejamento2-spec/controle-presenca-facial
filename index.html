@@ -18,7 +18,8 @@
     src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js">
   </script>
 
-  <script defer src="script.js"></script>
+  <script defer src="https://accounts.google.com/gsi/client"></script>
+    <script defer src="script.js"></script>
 </head>
 
 <body>
@@ -29,6 +30,8 @@
   </header>
 
   <main>
+<section id="loginArea"><h2>Entrar com Google</h2><div id="googleLogin"></div><p id="loginStatus" role="status">Entre para continuar.</p><button id="btnSair" type="button" hidden>Sair</button></section>
+<div id="appArea" hidden>
 
     <section>
 
@@ -76,14 +79,14 @@
 
     </section>
 
-  </main>
+  </div>
+</main>
   <form
       id="formEnvio"
       method="POST"
       target="resultadoCadastro"
       style="display:none"
   >
-      <input type="hidden" id="envioAcao" name="acao" value="cadastrar">
       <input
           type="hidden"
           name="nome"
