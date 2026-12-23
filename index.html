@@ -87,16 +87,33 @@
       target="resultadoCadastro"
       style="display:none"
   >
+      <!-- Operação: cadastrar ou reconhecer -->
       <input
           type="hidden"
-          name="nome"
-          id="envioNome"
+          id="envioAcao"
+          name="acao"
+          value="cadastrar"
       >
 
+      <!-- Token de autenticação Google -->
       <input
           type="hidden"
-          name="foto"
+          id="envioToken"
+          name="idToken"
+      >
+
+      <!-- Nome do colaborador -->
+      <input
+          type="hidden"
+          id="envioNome"
+          name="nome"
+      >
+
+      <!-- Vetor facial -->
+      <input
+          type="hidden"
           id="envioFoto"
+          name="foto"
       >
   </form>
 </body>
