@@ -58,16 +58,22 @@ function atualizarStatus(mensagem) {
 
 function atualizarBotoes() {
 
-  btnIniciar.disabled = ocupado || !!streamAtual;
+  const cameraAtiva =
+    streamAtual !== null &&
+    streamAtual.getVideoTracks().some(
+      track => track.readyState === 'live'
+    );
 
-  btnCadastrar.disabled = ocupado || !streamAtual;
+  btnIniciar.disabled = ocupado || cameraAtiva;
+
+  btnCadastrar.disabled = ocupado || !cameraAtiva;
 
   btnReconhecer.disabled =
-    ocupado || !streamAtual || !referenciaFacial;
+    ocupado || !cameraAtiva || !referenciaFacial;
 
   btnLimpar.disabled = ocupado || !referenciaFacial;
 
-  btnParar.disabled = ocupado || !streamAtual;
+  btnParar.disabled = ocupado || !cameraAtiva;
 
 }
 
@@ -81,44 +87,52 @@ async function iniciarCamera() {
   if (ocupado || streamAtual) return;
 
   ocupado = true;
+
   atualizarBotoes();
 
   try {
 
-    atualizarStatus('Solicitando acesso à câmera...');
-
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error('Câmera indisponível neste navegador.');
-    }
+    atualizarStatus('Iniciando câmera...');
 
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: 'user',
-        width: { ideal: 640 },
-        height: { ideal: 480 }
-      },
+      video: true,
       audio: false
     });
+
+    console.log('Stream recebido:', stream);
 
     streamAtual = stream;
 
     video.srcObject = stream;
 
+    video.muted = true;
+
+    video.playsInline = true;
+
     await video.play();
 
-    atualizarStatus('Câmera pronta para reconhecimento.');
+    console.log('Vídeo iniciado:', {
+      largura: video.videoWidth,
+      altura: video.videoHeight,
+      estado: video.readyState
+    });
+
+    atualizarStatus('Câmera funcionando!');
 
   } catch (erro) {
 
+    console.error('Erro ao iniciar câmera:', erro);
+
+    atualizarStatus(
+      'Erro: ' + erro.name + ' - ' + erro.message
+    );
+
     pararCamera();
-
-    atualizarStatus('Erro na câmera: ' + erro.message);
-
-    console.error(erro);
 
   } finally {
 
     ocupado = false;
+
     atualizarBotoes();
 
   }
@@ -387,6 +401,6 @@ btnParar.addEventListener('click', () => {
 
 });
 
-window.addEventListener('pagehide', pararCamera);
+
 
 atualizarBotoes();
