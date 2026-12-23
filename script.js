@@ -277,8 +277,7 @@ function notificar(mensagem, erro = false) {
 window.addEventListener('message', evento => {
   if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(evento.origin) &&
       evento.origin !== 'https://script.google.com') return;
-  const frame = document.getElementById('frameResultado');
-  if (evento.source !== frame.contentWindow) return;
+  // HtmlService pode aninhar um iframe adicional; a origem e o reqId sao verificados.
   const dados = evento.data;
   if (!dados || dados.tipo !== 'controle-presenca-resultado' || !requisicaoPendente ||
       dados.reqId !== requisicaoPendente.id) return;
