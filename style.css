@@ -1,82 +1,97 @@
-<!DOCTYPE html>
-<html lang="pt-br">
+* {
+  box-sizing: border-box;
+}
 
-<head>
-  <meta charset="UTF-8">
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #0f172a;
+}
 
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1"
-  >
+header {
+  background: #0f172a;
+  color: white;
+  padding: 25px;
+  text-align: center;
+}
 
-  <title>Controle de Presença</title>
+header h1 {
+  margin: 0 0 12px;
+}
 
-  <link rel="stylesheet" href="style.css">
+#relogio {
+  font-size: 22px;
+  font-weight: bold;
+}
 
-  <script
-    defer
-    src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js">
-  </script>
+main {
+  max-width: 900px;
+  margin: 35px auto;
+  padding: 15px;
+}
 
-  <script defer src="script.js"></script>
-</head>
+section {
+  background: white;
+  padding: 30px;
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,.08);
+}
 
-<body>
+.camera-container {
+  max-width: 600px;
+  margin: 25px auto;
+  border: 4px solid #2563eb;
+  border-radius: 15px;
+  overflow: hidden;
+  background: #000;
+}
 
-  <header>
-    <h1>Controle de Presença</h1>
-    <div id="relogio"></div>
-  </header>
+video {
+  display: block;
+  width: 100%;
+  min-height: 280px;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
 
-  <main>
+#status {
+  background: #e2e8f0;
+  padding: 18px;
+  border-radius: 10px;
+  margin: 20px 0;
+  font-weight: bold;
+}
 
-    <section>
+.botoes {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
 
-      <h2>Reconhecimento Facial</h2>
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 14px 22px;
+  font-size: 16px;
+  cursor: pointer;
+}
 
-      <p>Posicione seu rosto diante da câmera.</p>
+button:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
 
-      <div class="cadastro-campos"><label for="nome">Nome do colaborador</label><input id="nome" type="text" maxlength="120" autocomplete="name" placeholder="Digite o nome completo"></div>
-        <div class="camera-container">
-        <video
-          id="video"
-          autoplay
-          muted
-          playsinline>
-        </video>
-      </div>
-
-      <div id="status" role="status">
-        Aguardando inicialização...
-      </div>
-
-      <div class="botoes">
-
-        <button id="btnIniciar">
-          Iniciar câmera
-        </button>
-
-        <button id="btnCadastrar" disabled>
-          Cadastrar rosto e enviar
-        </button>
-
-        <button id="btnReconhecer" disabled>
-          Reconhecer rosto
-        </button>
-
-        <button id="btnLimpar" disabled>
-          Limpar cadastro
-        </button>
-
-        <button id="btnParar" disabled>
-          Parar câmera
-        </button>
-
-      </div>
-
-    </section>
-
-  </main>
-
-</body>
-</html>
+@media(max-width:600px) {
+  section {
+    padding: 15px;
+  }
+}
+.cadastro-campos { max-width:600px; margin:20px auto; text-align:left; }
+.cadastro-campos label { display:block; margin-bottom:8px; font-weight:bold; }
+.cadastro-campos input { width:100%; padding:12px; border:1px solid #94a3b8; border-radius:8px; font-size:16px; }
+.cadastro-campos input:focus { outline:2px solid #2563eb; }
