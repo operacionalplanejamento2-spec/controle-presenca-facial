@@ -92,3 +92,17 @@ button:disabled {
   }
 }
 .cadastro-campos{max-width:600px;margin:20px auto;text-align:left}.cadastro-campos label{display:block;margin-bottom:8px;font-weight:bold}.cadastro-campos input{width:100%;padding:12px;border:1px solid #94a3b8;border-radius:8px;font-size:16px}[hidden]{display:none!important}#loginArea{margin-bottom:18px}#googleLogin{display:flex;justify-content:center;margin:16px auto}
+
+/* Navegacao principal */
+[hidden]{display:none!important}
+.tela-inicial{padding:38px 30px}
+.etiqueta{color:#2563eb;font-size:12px;font-weight:800;letter-spacing:1.6px}
+.opcoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:28px}
+.cartao-opcao{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:13px;padding:27px;border:2px solid #e2e8f0;background:#fff;color:#0f172a;min-height:235px;border-radius:16px;transition:border-color .2s,box-shadow .2s}
+.cartao-opcao:hover,.cartao-opcao:focus-visible{border-color:#2563eb;box-shadow:0 8px 25px #2563eb1c}
+.cartao-opcao strong{font-size:23px}.cartao-opcao small{font-size:14px;line-height:1.5;color:#475569}
+.icone-opcao{display:grid;place-items:center;width:50px;height:50px;border-radius:12px;background:#dbeafe;color:#1d4ed8;font-size:30px}
+.acao-opcao{margin-top:auto;font-size:14px;font-weight:700;color:#1d4ed8}
+.voltar{display:block;background:transparent;color:#1d4ed8;padding:8px 0;margin-bottom:12px;font-weight:bold}
+.aviso{background:#eff6ff;border:1px solid #bfdbfe;padding:16px;border-radius:10px;margin-top:22px}
+@media(max-width:600px){.opcoes{grid-template-columns:1fr}.cartao-opcao{min-height:190px}.tela-inicial{padding:24px 18px}}
