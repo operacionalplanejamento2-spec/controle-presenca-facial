@@ -1,11 +1,16 @@
-// Substitua pelo link /exec da sua implantacao do Apps Script.
 const API_URL = 'https://script.google.com/macros/s/AKfycbxkB2AWltxIzmnplzk5szbPvCutKFTS39CTCyxreI3PWrGdJ-T5i0u2Ho0dXZJTRVTe/exec';
-const envioAcao = document.getElementById('envioAcao');
+const GOOGLE_CLIENT_ID = '1080037039680-0uftgbup0vc5o0rdjs90qmbhmu3fsi8k.apps.googleusercontent.com';
 const nomeInput = document.getElementById('nome');
 const formEnvio = document.getElementById('formEnvio');
+const envioAcao = document.getElementById('envioAcao');
+const envioToken = document.getElementById('envioToken');
 const envioNome = document.getElementById('envioNome');
 const envioFoto = document.getElementById('envioFoto');
-
+const appArea = document.getElementById('appArea');
+const loginStatus = document.getElementById('loginStatus');
+const btnSair = document.getElementById('btnSair');
+let idToken = null;
+let tokenExp = 0;
 // ========================================
 // CONFIGURAÇÕES
 // ========================================
@@ -72,16 +77,16 @@ function atualizarBotoes() {
       track => track.readyState === 'live'
     );
 
-  btnIniciar.disabled = ocupado || cameraAtiva;
+  btnIniciar.disabled = ocupado || cameraAtiva || !tokenValido();
 
-  btnCadastrar.disabled = ocupado || !cameraAtiva;
+  btnCadastrar.disabled = ocupado || !cameraAtiva || !tokenValido();
 
   btnReconhecer.disabled =
-    ocupado || !cameraAtiva;
+    ocupado || !cameraAtiva || !tokenValido();
 
-  btnLimpar.disabled = ocupado || !referenciaFacial;
+  btnLimpar.disabled = ocupado || !referenciaFacial || !tokenValido();
 
-  btnParar.disabled = ocupado || !cameraAtiva;
+  btnParar.disabled = ocupado || !cameraAtiva || !tokenValido();
 
 }
 
@@ -254,38 +259,31 @@ async function capturarDescriptor() {
 // ========================================
 
 async function cadastrarRosto() {
-  if (ocupado || !streamAtual) return;
+  if (ocupado || !streamAtual || !exigirLogin()) return;
   const nome = nomeInput.value.trim();
-  if (!nome) { atualizarStatus('Informe o nome do colaborador.'); nomeInput.focus(); return; }
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(API_URL)) {
-    atualizarStatus('Configure API_URL com o endereco /exec do Apps Script.'); return;
-  }
-  // Abrir aba na acao do clique evita bloqueadores de pop-up.
-  const resultado = window.open('', 'resultadoCadastro');
-  if (!resultado) { atualizarStatus('Permita pop-ups para visualizar o resultado do cadastro.'); return; }
-  resultado.document.write('<p>Preparando envio do cadastro...</p>');
-  ocupado = true;
-  atualizarBotoes();
+  if (!nome) { atualizarStatus('Informe o nome.'); nomeInput.focus(); return; }
+  await enviarOperacao('cadastrar', nome);
+}
+async function enviarOperacao(acao, nome) {
+  if (ocupado || !exigirLogin()) return;
+  const popup = window.open('', 'resultadoCadastro');
+  if (!popup) { atualizarStatus('Permita pop-ups para ver o resultado.'); return; }
+  popup.document.write('<p>Preparando solicitacao...</p>');
+  ocupado = true; atualizarBotoes();
   try {
-    atualizarStatus('Validando rosto e gerando vetor facial...');
+    atualizarStatus('Capturando vetor facial...');
     const descriptor = await capturarDescriptor();
-    // A coluna foto guarda o vetor facial, nao uma imagem.
-    const foto = JSON.stringify(descriptor);
-    envioAcao.value = 'cadastrar';
+    if (!exigirLogin()) throw new Error('Sessao expirada.');
+    envioAcao.value = acao;
+    envioToken.value = idToken;
     envioNome.value = nome;
-    envioFoto.value = foto;
+    envioFoto.value = JSON.stringify(descriptor);
     formEnvio.action = API_URL;
     formEnvio.submit();
-    referenciaFacial = descriptor;
-    atualizarStatus('Cadastro enviado. Confira a confirmacao na nova aba antes de considerar salvo.');
+    atualizarStatus('Solicitacao enviada. Confira o resultado na nova aba.');
   } catch (erro) {
-    resultado.close();
-    atualizarStatus('Erro no cadastro: ' + erro.message);
-    console.error(erro);
-  } finally {
-    ocupado = false;
-    atualizarBotoes();
-  }
+    popup.close(); atualizarStatus('Erro: ' + erro.message); console.error(erro);
+  } finally { ocupado = false; atualizarBotoes(); }
 }
 
 // ========================================
@@ -321,32 +319,8 @@ function calcularDistancia(a, b) {
 // ========================================
 
 async function reconhecerRosto() {
-  if (ocupado || !streamAtual) return;
-  const resultado = window.open('', 'resultadoCadastro');
-  if (!resultado) {
-    atualizarStatus('Permita pop-ups para visualizar o reconhecimento.');
-    return;
-  }
-  resultado.document.write('<p>Preparando reconhecimento...</p>');
-  ocupado = true;
-  atualizarBotoes();
-  try {
-    atualizarStatus('Capturando rosto e consultando cadastros...');
-    const descriptor = await capturarDescriptor();
-    envioAcao.value = 'reconhecer';
-    envioNome.value = '';
-    envioFoto.value = JSON.stringify(descriptor);
-    formEnvio.action = API_URL;
-    formEnvio.submit();
-    atualizarStatus('Consulta enviada. Veja o resultado na nova aba.');
-  } catch (erro) {
-    resultado.close();
-    atualizarStatus('Erro no reconhecimento: ' + erro.message);
-    console.error(erro);
-  } finally {
-    ocupado = false;
-    atualizarBotoes();
-  }
+  if (ocupado || !streamAtual || !exigirLogin()) return;
+  await enviarOperacao('reconhecer', '');
 }
 
 // ========================================
@@ -389,3 +363,36 @@ btnParar.addEventListener('click', () => {
 
 
 atualizarBotoes();
+function tokenValido() { return !!idToken && Date.now() < tokenExp - 60000; }
+function exigirLogin() {
+  if (tokenValido()) return true;
+  sair(); atualizarStatus('Sessao expirada. Entre novamente.'); return false;
+}
+function sair() {
+  idToken = null; tokenExp = 0; envioToken.value = '';
+  referenciaFacial = null; pararCamera();
+  appArea.hidden = true; btnSair.hidden = true;
+  loginStatus.textContent = 'Entre para continuar.';
+  if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
+  atualizarBotoes();
+}
+btnSair.addEventListener('click', sair);
+function receberCredencial(resposta) {
+  try {
+    const token = resposta.credential;
+    const base64 = token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    const dados = JSON.parse(atob(base64)); // apenas interface; backend valida token
+    if (dados.aud !== GOOGLE_CLIENT_ID || !Number.isFinite(Number(dados.exp))) throw new Error('Token inesperado.');
+    idToken = token; tokenExp = Number(dados.exp) * 1000;
+    if (!tokenValido()) throw new Error('Token expirado.');
+    appArea.hidden = false; btnSair.hidden = false;
+    loginStatus.textContent = 'Conta Google: ' + (dados.email || 'conectada');
+    atualizarStatus('Login recebido. Permissoes serao verificadas pelo servidor.');
+    atualizarBotoes();
+  } catch (erro) { sair(); loginStatus.textContent = 'Falha no login: ' + erro.message; }
+}
+window.addEventListener('load', () => {
+  if (!window.google?.accounts?.id) { loginStatus.textContent = 'Falha ao carregar Google Identity Services.'; return; }
+  google.accounts.id.initialize({client_id: GOOGLE_CLIENT_ID, callback: receberCredencial, auto_select:false});
+  google.accounts.id.renderButton(document.getElementById('googleLogin'), {theme:'outline', size:'large'});
+});
