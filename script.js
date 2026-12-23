@@ -264,26 +264,68 @@ async function cadastrarRosto() {
   if (!nome) { atualizarStatus('Informe o nome.'); nomeInput.focus(); return; }
   await enviarOperacao('cadastrar', nome);
 }
+let requisicaoPendente = null;
+let temporizadorAviso = null;
+function notificar(mensagem, erro = false) {
+  const el = document.getElementById('notificacao');
+  el.textContent = mensagem;
+  el.className = erro ? 'notificacao erro' : 'notificacao';
+  el.hidden = false;
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => { el.hidden = true; }, 7000);
+}
+window.addEventListener('message', evento => {
+  if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(evento.origin) &&
+      evento.origin !== 'https://script.google.com') return;
+  const frame = document.getElementById('frameResultado');
+  if (evento.source !== frame.contentWindow) return;
+  const dados = evento.data;
+  if (!dados || dados.tipo !== 'controle-presenca-resultado' || !requisicaoPendente ||
+      dados.reqId !== requisicaoPendente.id) return;
+  clearTimeout(requisicaoPendente.timeout);
+  requisicaoPendente = null;
+  ocupado = false;
+  atualizarBotoes();
+  const mensagem = String(dados.mensagem || 'Resposta recebida.');
+  atualizarStatus(mensagem);
+  notificar(mensagem, !dados.sucesso);
+});
 async function enviarOperacao(acao, nome) {
   if (ocupado || !exigirLogin()) return;
-  const popup = window.open('', 'resultadoCadastro');
-  if (!popup) { atualizarStatus('Permita pop-ups para ver o resultado.'); return; }
-  popup.document.write('<p>Preparando solicitacao...</p>');
-  ocupado = true; atualizarBotoes();
+  ocupado = true;
+  atualizarBotoes();
   try {
     atualizarStatus('Capturando vetor facial...');
     const descriptor = await capturarDescriptor();
-    if (!exigirLogin()) throw new Error('Sessao expirada.');
+    if (!exigirLogin()) throw new Error('Sessão expirada.');
+    const reqId = crypto.randomUUID();
     envioAcao.value = acao;
     envioToken.value = idToken;
     envioNome.value = nome;
     envioFoto.value = JSON.stringify(descriptor);
+    document.getElementById('envioReq').value = reqId;
     formEnvio.action = API_URL;
+    requisicaoPendente = {
+      id: reqId,
+      timeout: setTimeout(() => {
+        requisicaoPendente = null;
+        ocupado = false;
+        atualizarBotoes();
+        atualizarStatus('Não foi possível confirmar a resposta do servidor. Verifique o histórico do Apps Script antes de reenviar.');
+        notificar('Resposta não confirmada. Verifique o histórico antes de tentar novamente.', true);
+      }, 45000)
+    };
     formEnvio.submit();
-    atualizarStatus('Solicitacao enviada. Confira o resultado na nova aba.');
+    atualizarStatus('Aguardando confirmação do servidor...');
   } catch (erro) {
-    popup.close(); atualizarStatus('Erro: ' + erro.message); console.error(erro);
-  } finally { ocupado = false; atualizarBotoes(); }
+    if (requisicaoPendente) clearTimeout(requisicaoPendente.timeout);
+    requisicaoPendente = null;
+    ocupado = false;
+    atualizarBotoes();
+    atualizarStatus('Erro: ' + erro.message);
+    notificar('Erro: ' + erro.message, true);
+    console.error(erro);
+  }
 }
 
 // ========================================
@@ -372,6 +414,7 @@ function sair() {
   idToken = null; tokenExp = 0; envioToken.value = '';
   referenciaFacial = null; pararCamera();
   appArea.hidden = true; btnSair.hidden = true;
+  document.getElementById("loginArea").hidden = false;
   mostrarTela("telaInicial");
   loginStatus.textContent = 'Entre para continuar.';
   if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
@@ -387,6 +430,7 @@ function receberCredencial(resposta) {
     idToken = token; tokenExp = Number(dados.exp) * 1000;
     if (!tokenValido()) throw new Error('Token expirado.');
     appArea.hidden = false; btnSair.hidden = false;
+    document.getElementById("loginArea").hidden = true;
     mostrarTela("telaInicial");
     loginStatus.textContent = 'Conta Google: ' + (dados.email || 'conectada');
     atualizarStatus('Login recebido. Permissoes serao verificadas pelo servidor.');
